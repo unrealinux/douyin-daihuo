@@ -144,10 +144,12 @@ function ScriptsList() {
                   ) : (
                     <span className="rounded-md bg-success/15 px-1.5 py-0.5 font-medium text-success">合规</span>
                   )}
-                  {s.similarity != null && (
+                  {s.similarity != null ? (
                     <span className={similarityLevel(s.similarity) === "safe" ? "rounded-md bg-success/15 px-1.5 py-0.5 text-success" : similarityLevel(s.similarity) === "caution" ? "rounded-md bg-warning/15 px-1.5 py-0.5 text-warning" : "rounded-md bg-danger/15 px-1.5 py-0.5 text-danger"}>
                       相似度 {similarityPercent(s.similarity)}%
                     </span>
+                  ) : (
+                    <span className="rounded-md bg-white/5 px-1.5 py-0.5 text-fg-2" title="生成时未引用对标，相似度红线未执行">未查重</span>
                   )}
                 </div>
                 <div className="tnum mt-1 text-xs text-fg-2">
@@ -258,6 +260,12 @@ function ScriptsList() {
                 <p className={`mt-1 ${similarityLevel(open.similarity) === "safe" ? "text-success" : similarityLevel(open.similarity) === "caution" ? "text-warning" : "text-danger"}`}>
                   {similarityPercent(open.similarity)}% · {similarityLevel(open.similarity) === "safe" ? "安全（<10%）" : similarityLevel(open.similarity) === "caution" ? "需谨慎" : "高风险，建议重写中段"}
                 </p>
+              </div>
+            )}
+            {open.similarity == null && (
+              <div>
+                <div className="text-xs text-fg-2">二创相似度</div>
+                <p className="mt-1 text-warning">未做校验：生成时未引用对标，这条红线未执行</p>
               </div>
             )}
             {open.hashtags && (

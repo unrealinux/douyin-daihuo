@@ -163,7 +163,11 @@ function GenerateForm() {
                   </option>
                 ))}
               </Select>
-              <p className="mt-1 text-xs text-fg-2">引用后会按对标结构二创，并自动核算相似度（目标 &lt;10%）</p>
+              <p className={`mt-1 text-xs ${benchmarkId ? "text-fg-2" : "text-warning"}`}>
+                {benchmarkId
+                  ? "引用后会按对标结构二创，并自动核算相似度（目标 <10%，≥30% 判红线）"
+                  : "未引用对标：本次不做相似度查重，SOP 的「二创相似度」红线会被跳过"}
+              </p>
             </div>
 
             <Button onClick={generate} disabled={loading}>
@@ -190,6 +194,9 @@ function GenerateForm() {
                     与对标相似度 {similarityPercent(result.similarity)}% ·{" "}
                     {similarityLevel(result.similarity) === "safe" ? "安全（<10%）" : similarityLevel(result.similarity) === "caution" ? "需谨慎，建议再改写（目标 <10%）" : "高风险，务必重写中段"}
                   </p>
+                )}
+                {result.similarity == null && (
+                  <p className="mt-1 text-xs text-warning">未做相似度校验（本次生成未引用对标）</p>
                 )}
                 {result.compliance && result.compliance.issues.length > 0 && (
                   <div className={`mt-2 rounded-lg border p-3 text-xs ${result.compliance.redlineCount > 0 ? "border-danger/30 bg-danger/10" : "border-warning/30 bg-warning/10"}`}>
