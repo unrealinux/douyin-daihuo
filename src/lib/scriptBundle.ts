@@ -72,7 +72,7 @@ export function buildScriptBundle(s: ScriptBundleSource): BundleFile[] {
     "## 发布前风控自查",
     "- [ ] AI 画面未出现书本封面",
     "- [ ] 史实 / 人名已人工校对",
-    "- [ ] 二创相似度 <10%，非搬运",
+    "- [ ] 二创相似度不超 30%（目标 <10%），非搬运",
     "- [ ] 商品已挂车，承接路径通畅",
     "",
   ].join("\n");

@@ -56,7 +56,7 @@ describe("buildScriptBundle", () => {
     });
     const info = files.find((f) => f.name === "发布信息.md")!;
     expect(info.content).toContain("书本封面");
-    expect(info.content).toContain("相似度 <10%");
+    expect(info.content).toContain("相似度不超 30%");
     expect(info.content).toContain("对标A");
     expect(info.content).toContain("#历史");
   });
