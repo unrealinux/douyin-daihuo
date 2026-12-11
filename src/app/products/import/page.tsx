@@ -49,7 +49,8 @@ export default function ImportPage() {
       <Reveal delay={80}>
         <Spotlight>
           <Card className="space-y-4 p-5">
-            <p className="text-sm text-fg-2">表头支持：名称/链接/价格/佣金率/销量/类目（也支持 name/url/price/commissionRate/dailySales/category）</p>
+            <p className="text-sm text-fg-2">表头支持：名称/链接/价格/佣金率/销量/类目/赛道/趋势（也支持 name/url/price/commissionRate/dailySales/category/track/trend）</p>
+            <p className="mt-1 text-xs text-fg-2">趋势填「向上 / 平稳 / 向下」（或 UP / STEADY / DOWN）；填了才能计入选品评分。</p>
             <label className="block cursor-pointer rounded-xl border border-dashed border-line bg-white/[0.03] px-4 py-10 text-center text-sm text-fg-2 transition-all duration-200 ease-out-expo hover:border-accent/50 hover:bg-accent/[0.04] hover:text-white active:scale-[0.99]">
               {file ? <span className="font-medium text-fg">{file.name}</span> : "点击选择 .csv 文件"}
               <input type="file" accept=".csv" className="hidden" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />

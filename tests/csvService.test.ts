@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { parseProductsCsv } from "@/services/csvService";
+import { Trend } from "@prisma/client";
+import { parseProductsCsv, parseTrend } from "@/services/csvService";
 
 describe("csvService", () => {
   it("parses standard columns", () => {
@@ -33,5 +34,41 @@ describe("csvService", () => {
     const rows = parseProductsCsv(csv);
     expect(rows).toHaveLength(1);
     expect(rows[0].name).toBe("有名字");
+  });
+
+  it("reads track and trend so the selection score is not handicapped", () => {
+    const csv = "名称,价格,佣金率,赛道,趋势\n大清十二帝,128,35,图书,向上\n";
+    const [row] = parseProductsCsv(csv);
+    expect(row.track).toBe("图书");
+    expect(row.trend).toBe(Trend.UP);
+  });
+
+  it("accepts english headers and enum values for track and trend", () => {
+    const csv = "name,price,track,trend\nbook,99,history,down\n";
+    const [row] = parseProductsCsv(csv);
+    expect(row.track).toBe("history");
+    expect(row.trend).toBe(Trend.DOWN);
+  });
+
+  it("leaves trend undefined when the value is not recognised", () => {
+    const csv = "名称,趋势\n商品A,说不准\n";
+    expect(parseProductsCsv(csv)[0].trend).toBeUndefined();
+  });
+});
+
+describe("parseTrend", () => {
+  it("maps chinese and english spellings", () => {
+    expect(parseTrend("向上")).toBe(Trend.UP);
+    expect(parseTrend("起量")).toBe(Trend.UP);
+    expect(parseTrend("up")).toBe(Trend.UP);
+    expect(parseTrend("UP")).toBe(Trend.UP);
+    expect(parseTrend("平稳")).toBe(Trend.STEADY);
+    expect(parseTrend("下降")).toBe(Trend.DOWN);
+  });
+
+  it("returns undefined for blank or unknown input", () => {
+    expect(parseTrend(undefined)).toBeUndefined();
+    expect(parseTrend("")).toBeUndefined();
+    expect(parseTrend("不知道")).toBeUndefined();
   });
 });

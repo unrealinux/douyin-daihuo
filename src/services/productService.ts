@@ -107,6 +107,8 @@ export async function importProductsCsv(text: string) {
           name: row.name,
           url: row.url,
           category: row.category,
+          track: row.track,
+          trend: row.trend,
           price: row.price,
           commissionRate: row.commissionRate,
           dailySales: row.dailySales,
