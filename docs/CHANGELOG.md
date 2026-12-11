@@ -48,6 +48,8 @@
 
 ### 工程
 
+- **LLM 客户端支持代理环境变量**。openai SDK 自带的是 `node-fetch`，它不读 `HTTPS_PROXY`，所以在必须走代理的网络下生成会直接 `500 Connection error.`。现在 `getLlmClient` 检测到代理变量就改用 Node 内置 fetch（它才读 `NODE_USE_ENV_PROXY`）；不设代理时行为不变。启动方式见 README。
+
 - **README 补齐**（`444e36b`、`2819407`）。快速开始、脚本表、目录结构与分层约定、已知限制。
 - **Prisma 迁移基线化**（`68d40b9`）。现有库用 `migrate diff` + `migrate resolve --applied` 标为 `0_init`，**没有重置数据库**。`db:push` 换成 `db:migrate`。
   - 备份在 `data/backup-douyin-20261116-012617.db`（`data/` 已被 gitignore）。
@@ -70,6 +72,7 @@
 | 删除级联 | 删除有复盘数据的排期 / 带排期的素材 | 均为 `200`，关联行与磁盘文件同步消失 |
 | 任务节流 | 6 秒内打 6 次 `GET /api/tasks`（页面轮询节奏） | 只产生 1 次拉起；任务 `retryCount=2` 来自 runner 自身重试 |
 | 迁移 | 空目录 `migrate deploy` + `migrate diff` 对比现有库 | 9 张表建齐；现有库与 schema 差异为 `This is an empty migration.` |
+| 全流程（真实 LLM） | 选品→对标→生成→采纳→素材→排期→发布→导入→看板→未查重豁免 | 全通过：生成 `similarity=0.0386` 0 红线；清单不全 `400`；未查重不勾豁免 `400`、勾了 `200` |
 
 每次实测后都把数据还原到基线（1 商品 / 1 复盘 / 1 脚本 / 1 素材 / 1 排期），临时脚本已删。
 

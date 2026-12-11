@@ -39,6 +39,12 @@
    进 `/settings` 填 `baseUrl` / `apiKey` / `model`。默认为 OpenAI 兼容接口，可指向任何兼容网关。
    Key 存在本地 SQLite 的 `Setting` 表里，接口返回时脱敏为 `••••••••`。
 
+   如果大模型接口需要走代理（直连访问不到），用代理环境变量启动：
+   ```bash
+   NODE_USE_ENV_PROXY=1 HTTPS_PROXY=http://127.0.0.1:10809 npm run dev
+   ```
+   两个变量都要给：`NODE_USE_ENV_PROXY=1` 让 Node 内置 fetch 读代理，`getLlmClient` 检测到代理变量后会从 node-fetch 切到内置 fetch（openai SDK 自带的 node-fetch 不读代理环境变量）。
+
 ## 常用脚本
 
 | 命令 | 作用 |
