@@ -48,7 +48,9 @@
 
 ### 工程
 
-- **LLM 客户端支持代理环境变量**。openai SDK 自带的是 `node-fetch`，它不读 `HTTPS_PROXY`，所以在必须走代理的网络下生成会直接 `500 Connection error.`。现在 `getLlmClient` 检测到代理变量就改用 Node 内置 fetch（它才读 `NODE_USE_ENV_PROXY`）；不设代理时行为不变。启动方式见 README。
+- **LLM 客户端支持代理环境变量**。openai SDK 自带的是 `node-fetch`，它不读 `HTTPS_PROXY`，所以在必须走代理的网络下生成会直接 `500 Connection error.`。现在 `getLlmClient` 检测到代理变量就改用 Node 内置 fetch（它才读 `NODE_USE_ENV_PROXY`）；不设代理时行为不变。
+
+- **`npm run dev:proxy`**。把两个变量和代理探测封在一个脚本里，避开 cmd / PowerShell / git-bash 三套语法；端口没开时会直接提示而不是让人看到莫名的 500。改前用 `npx` + `shell: true` spawn 子进程，在 Windows 上 `npx.cmd` 会抛 `EINVAL` 并带一条参数转义的 deprecation，现改为直接执行 `next/dist/bin/next`。
 
 - **README 补齐**（`444e36b`、`2819407`）。快速开始、脚本表、目录结构与分层约定、已知限制。
 - **Prisma 迁移基线化**（`68d40b9`）。现有库用 `migrate diff` + `migrate resolve --applied` 标为 `0_init`，**没有重置数据库**。`db:push` 换成 `db:migrate`。

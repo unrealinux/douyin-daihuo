@@ -39,17 +39,19 @@
    进 `/settings` 填 `baseUrl` / `apiKey` / `model`。默认为 OpenAI 兼容接口，可指向任何兼容网关。
    Key 存在本地 SQLite 的 `Setting` 表里，接口返回时脱敏为 `••••••••`。
 
-   如果大模型接口需要走代理（直连访问不到），用代理环境变量启动：
+   如果大模型接口需要走代理（直连访问不到），改用：
    ```bash
-   NODE_USE_ENV_PROXY=1 HTTPS_PROXY=http://127.0.0.1:10809 npm run dev
+   npm run dev:proxy
    ```
-   两个变量都要给：`NODE_USE_ENV_PROXY=1` 让 Node 内置 fetch 读代理，`getLlmClient` 检测到代理变量后会从 node-fetch 切到内置 fetch（openai SDK 自带的 node-fetch 不读代理环境变量）。
+   默认走 `127.0.0.1:10809`，换端口用 `PROXY_PORT=7890 npm run dev:proxy`。
+   原理：openai SDK 自带的 node-fetch 不读 `HTTPS_PROXY`，这个脚本会把 `NODE_USE_ENV_PROXY=1` 和代理变量一起交给 Next 进程，`getLlmClient` 检测到代理变量后改用 Node 内置 fetch。
 
 ## 常用脚本
 
 | 命令 | 作用 |
 |------|------|
 | `npm run dev` | 开发服务器，只绑 `127.0.0.1` |
+| `npm run dev:proxy` | 同上，但让大模型请求走本地代理（默认 10809） |
 | `npm run build` | 生产构建 |
 | `npm run start` | 跑生产构建，只绑 `127.0.0.1` |
 | `npm test` | Vitest 单测（19 个文件 / 123 例） |

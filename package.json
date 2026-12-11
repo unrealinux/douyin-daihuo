@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev -H 127.0.0.1",
+    "dev:proxy": "node scripts/dev-proxy.mjs",
     "build": "next build",
     "start": "next start -H 127.0.0.1",
     "test": "vitest run",
