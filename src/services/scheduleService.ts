@@ -7,7 +7,12 @@ export async function listSchedules() {
     orderBy: { scheduledAt: "asc" },
     include: {
       account: { select: { id: true, name: true, platform: true } },
-      asset: { include: { product: { select: { id: true, name: true } } } },
+      asset: {
+        include: {
+          product: { select: { id: true, name: true } },
+          script: { select: { id: true, similarity: true } },
+        },
+      },
     },
   });
 }
@@ -28,9 +33,18 @@ export async function updateSchedule(id: number, input: Partial<{
   commentScript?: string;
 }>) {
   if (input.publishStatus === PublishStatus.PUBLISHED) {
-    const current = await prisma.schedule.findUnique({ where: { id }, select: { checklist: true } });
+    const current = await prisma.schedule.findUnique({
+      where: { id },
+      select: { checklist: true, asset: { select: { script: { select: { similarity: true } } } } },
+    });
     // 不存在时交给 update 抛 P2025，避免把 404 误报成 400
-    if (current) assertPublishable(current.checklist, input.checklist);
+    if (current) {
+      assertPublishable(
+        current.checklist,
+        input.checklist,
+        current.asset?.script?.similarity != null
+      );
+    }
   }
   return prisma.schedule.update({ where: { id }, data: input });
 }

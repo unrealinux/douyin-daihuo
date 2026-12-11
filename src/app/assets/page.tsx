@@ -13,7 +13,7 @@ import PerformanceImport from "@/components/PerformanceImport";
 import { diagnosePerformance } from "@/lib/performanceUtils";
 import { PLATFORM_LABEL } from "@/lib/selectionUtils";
 import {
-  PUBLISH_CHECKLIST,
+  requiredChecklist,
   checklistProgress,
   parseChecklist,
   serializeChecklist,
@@ -32,7 +32,7 @@ interface Schedule {
   id: number; assetId?: number; scheduledAt: string; publishStatus: string; publishUrl?: string | null;
   accountId?: number | null; account?: { id: number; name: string } | null;
   checklist?: string | null; publishTitle?: string | null; publishHashtags?: string | null; commentScript?: string | null;
-  asset?: { title?: string | null; fileName: string } | null;
+  asset?: { title?: string | null; fileName: string; script?: { id: number; similarity: number | null } | null } | null;
 }
 
 interface ProductOpt { id: number; name: string }
@@ -205,7 +205,8 @@ export default function AssetsPage() {
 
   const toggleCheck = (key: string) => setChecklist((prev) => ({ ...prev, [key]: !prev[key] }));
 
-  const publishProgress = checklistProgress(checklist);
+  const publishSimilarityChecked = publishTarget?.asset?.script?.similarity != null;
+  const publishProgress = checklistProgress(checklist, publishSimilarityChecked);
 
   const saveChecklist = async () => {
     if (!publishTarget) return;
@@ -413,7 +414,7 @@ export default function AssetsPage() {
                             <div className="flex items-center gap-1">
                               <StatusBadge status={s.publishStatus} />
                               {(() => {
-                                const cp = checklistProgress(parseChecklist(s.checklist));
+                                const cp = checklistProgress(parseChecklist(s.checklist), s.asset?.script?.similarity != null);
                                 return (
                                   <span className={`text-[10px] ${cp.redlineMissing.length ? "text-danger" : cp.ready ? "text-success" : "text-fg-2"}`}>
                                     自检 {cp.done}/{cp.total}
@@ -483,7 +484,7 @@ export default function AssetsPage() {
                     <div className="flex items-center gap-2">
                       <StatusBadge status={s.publishStatus} />
                       {(() => {
-                        const cp = checklistProgress(parseChecklist(s.checklist));
+                        const cp = checklistProgress(parseChecklist(s.checklist), s.asset?.script?.similarity != null);
                         return (
                           <span className={`text-[10px] ${cp.redlineMissing.length ? "text-danger" : cp.ready ? "text-success" : "text-fg-2"}`}>
                             自检 {cp.done}/{cp.total}
@@ -599,7 +600,7 @@ export default function AssetsPage() {
               </span>
             </div>
             <div className="space-y-1.5">
-              {PUBLISH_CHECKLIST.map((item) => (
+              {requiredChecklist(publishSimilarityChecked).map((item) => (
                 <label key={item.key} className="flex items-start gap-2 text-sm">
                   <input
                     type="checkbox"

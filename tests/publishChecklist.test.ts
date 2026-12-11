@@ -1,5 +1,19 @@
 import { describe, it, expect } from "vitest";
-import { PUBLISH_CHECKLIST, checklistProgress, parseChecklist, serializeChecklist, assertPublishable, PublishBlockedError } from "@/lib/publishChecklist";
+import {
+  PUBLISH_CHECKLIST,
+  requiredChecklist,
+  checklistProgress,
+  parseChecklist,
+  serializeChecklist,
+  assertPublishable,
+  PublishBlockedError,
+} from "@/lib/publishChecklist";
+
+const allChecked = () => {
+  const state = parseChecklist(null);
+  for (const k of Object.keys(state)) state[k] = true;
+  return state;
+};
 
 describe("parseChecklist", () => {
   it("defaults everything to false", () => {
@@ -23,9 +37,18 @@ describe("serializeChecklist", () => {
   it("round-trips through parse", () => {
     const state = parseChecklist(null);
     state.visual = true;
-    state.facts = true;
-    const round = parseChecklist(serializeChecklist(state));
-    expect(round).toEqual(state);
+    expect(parseChecklist(serializeChecklist(state))).toEqual(state);
+  });
+});
+
+describe("requiredChecklist", () => {
+  it("drops the unchecked-similarity waiver when similarity was verified", () => {
+    expect(requiredChecklist(true).some((i) => i.key === "similarityWaiver")).toBe(false);
+    expect(requiredChecklist(false).some((i) => i.key === "similarityWaiver")).toBe(true);
+  });
+
+  it("is exactly one item longer when similarity was not verified", () => {
+    expect(requiredChecklist(false).length).toBe(requiredChecklist(true).length + 1);
   });
 });
 
@@ -33,45 +56,58 @@ describe("checklistProgress", () => {
   it("reports incomplete and redline gaps", () => {
     const state = parseChecklist(null);
     state.visual = true;
-    const p = checklistProgress(state);
+    const p = checklistProgress(state, true);
     expect(p.done).toBe(1);
-    expect(p.total).toBe(PUBLISH_CHECKLIST.length);
+    expect(p.total).toBe(requiredChecklist(true).length);
     expect(p.ready).toBe(false);
     expect(p.redlineMissing.length).toBeGreaterThan(0);
   });
 
-  it("is ready when all checked", () => {
-    const state = parseChecklist(null);
-    for (const k of Object.keys(state)) state[k] = true;
-    expect(checklistProgress(state).ready).toBe(true);
-    expect(checklistProgress(state).redlineMissing).toHaveLength(0);
+  it("is ready when all checked and similarity was verified", () => {
+    expect(checklistProgress(allChecked(), true).ready).toBe(true);
+    expect(checklistProgress(allChecked(), true).redlineMissing).toHaveLength(0);
+  });
+
+  it("demands the waiver when similarity was never checked", () => {
+    const state = allChecked();
+    state.similarityWaiver = false;
+    const p = checklistProgress(state, false);
+    expect(p.ready).toBe(false);
+    expect(p.redlineMissing.some((l) => l.includes("自行承担搬运风险"))).toBe(true);
+  });
+
+  it("is ready when the waiver is ticked on an unchecked script", () => {
+    expect(checklistProgress(allChecked(), false).ready).toBe(true);
   });
 });
 
 describe("assertPublishable", () => {
   it("throws when redline items are unchecked", () => {
-    const state = parseChecklist(null);
-    for (const k of Object.keys(state)) state[k] = true;
+    const state = allChecked();
     state.noBookCover = false;
-    expect(() => assertPublishable(serializeChecklist(state))).toThrow(PublishBlockedError);
+    expect(() => assertPublishable(serializeChecklist(state), null, true)).toThrow(PublishBlockedError);
   });
 
   it("passes when all redline items are checked", () => {
-    const state = parseChecklist(null);
-    for (const k of Object.keys(state)) state[k] = true;
-    expect(() => assertPublishable(serializeChecklist(state))).not.toThrow();
+    expect(() => assertPublishable(serializeChecklist(allChecked()), null, true)).not.toThrow();
   });
 
   it("rejects a stored-complete schedule when the incoming checklist regresses", () => {
-    const complete = parseChecklist(null);
-    for (const k of Object.keys(complete)) complete[k] = true;
-    const regressed = { ...complete, similarity: false };
+    const regressed = { ...allChecked(), similarity: false };
     expect(() =>
-      assertPublishable(serializeChecklist(complete), serializeChecklist(regressed))
+      assertPublishable(serializeChecklist(allChecked()), serializeChecklist(regressed), true)
     ).toThrow(PublishBlockedError);
   });
 
   it("treats a missing checklist as nothing checked", () => {
-    expect(() => assertPublishable(null)).toThrow(PublishBlockedError);
+    expect(() => assertPublishable(null, null, true)).toThrow(PublishBlockedError);
+  });
+
+  it("blocks publishing a script whose similarity was never checked, until the waiver is ticked", () => {
+    const withoutWaiver = { ...allChecked(), similarityWaiver: false };
+    expect(() => assertPublishable(serializeChecklist(withoutWaiver), null, false)).toThrow(
+      PublishBlockedError
+    );
+    expect(() => assertPublishable(serializeChecklist(allChecked()), null, false)).not.toThrow();
   });
 });

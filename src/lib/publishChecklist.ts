@@ -16,7 +16,17 @@ export const PUBLISH_CHECKLIST: ChecklistItem[] = [
   { key: "noBookCover", label: "AI 画面未出现书本封面", redline: true },
   { key: "facts", label: "史实 / 人名已人工校对", redline: true },
   { key: "similarity", label: "二创相似度不超 30%（目标 <10%），非搬运", redline: true },
+  {
+    key: "similarityWaiver",
+    label: "本条脚本未引用对标、未做相似度查重，我自行承担搬运风险",
+    redline: true,
+  },
 ];
+
+/** 相似度已校验时不需要勾「未查重豁免」，其余项始终需要。 */
+export function requiredChecklist(similarityChecked: boolean): ChecklistItem[] {
+  return PUBLISH_CHECKLIST.filter((i) => i.key !== "similarityWaiver" || !similarityChecked);
+}
 
 export type ChecklistState = Record<string, boolean>;
 
@@ -52,12 +62,13 @@ export interface ChecklistProgress {
   redlineMissing: string[];
 }
 
-export function checklistProgress(state: ChecklistState): ChecklistProgress {
-  const total = PUBLISH_CHECKLIST.length;
+export function checklistProgress(state: ChecklistState, similarityChecked: boolean): ChecklistProgress {
+  const items = requiredChecklist(similarityChecked);
+  const total = items.length;
   const missing: string[] = [];
   const redlineMissing: string[] = [];
   let done = 0;
-  for (const item of PUBLISH_CHECKLIST) {
+  for (const item of items) {
     if (state[item.key]) {
       done++;
     } else {
@@ -77,7 +88,11 @@ export class PublishBlockedError extends Error {
 }
 
 /** 服务端发布门禁：incoming 优先于 stored。红线项未过即抛错。 */
-export function assertPublishable(stored?: string | null, incoming?: string | null): void {
-  const { redlineMissing } = checklistProgress(parseChecklist(incoming ?? stored));
+export function assertPublishable(
+  stored: string | null | undefined,
+  incoming: string | null | undefined,
+  similarityChecked: boolean
+): void {
+  const { redlineMissing } = checklistProgress(parseChecklist(incoming ?? stored), similarityChecked);
   if (redlineMissing.length) throw new PublishBlockedError(redlineMissing);
 }
