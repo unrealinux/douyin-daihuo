@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { PERFORMANCE_KEYS, normalizePerformanceInput, type PerformanceInput } from "@/lib/performanceUtils";
+import { parsePerformanceCsv, matchPerformanceRows } from "@/lib/performanceImport";
 
 const KEYS = PERFORMANCE_KEYS;
 
@@ -14,6 +15,41 @@ export async function upsertPerformance(scheduleId: number, input: PerformanceIn
     create: { scheduleId, ...values },
     update: patch,
   });
+}
+
+export interface ImportReport {
+  /** 解析出的数据行数 */
+  total: number;
+  updated: number;
+  /** 未能应用的每一行及原因，不静默丢弃 */
+  skipped: Array<{ row: number; reason: string }>;
+  /** 表里存在但无法识别的列名 */
+  ignoredColumns: string[];
+}
+
+/** 批量导入复盘数据：按作品链接 / 发布标题匹配排期，逐行回写。 */
+export async function importPerformanceCsv(text: string): Promise<ImportReport> {
+  const rows = parsePerformanceCsv(text);
+  const schedules = await prisma.schedule.findMany({
+    select: { id: true, publishUrl: true, publishTitle: true },
+  });
+  const matches = matchPerformanceRows(rows, schedules);
+
+  const skipped: ImportReport["skipped"] = [];
+  const ignored = new Set<string>();
+  for (const r of rows) for (const c of r.ignoredColumns) ignored.add(c);
+
+  let updated = 0;
+  for (const m of matches) {
+    if (m.scheduleId === null) {
+      skipped.push({ row: m.row, reason: m.reason ?? "未匹配到排期" });
+      continue;
+    }
+    await upsertPerformance(m.scheduleId, m.values);
+    updated++;
+  }
+
+  return { total: rows.length, updated, skipped, ignoredColumns: [...ignored] };
 }
 
 /** 列出全部效果记录，含排期/素材/商品信息。 */

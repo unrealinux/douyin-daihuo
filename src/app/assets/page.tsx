@@ -9,6 +9,7 @@ import Modal from "@/components/Modal";
 import { Button, Card, Input, Label, Select, Textarea } from "@/components/ui";
 import Reveal from "@/components/Reveal";
 import Spotlight from "@/components/Spotlight";
+import PerformanceImport from "@/components/PerformanceImport";
 import { diagnosePerformance } from "@/lib/performanceUtils";
 import { PLATFORM_LABEL } from "@/lib/selectionUtils";
 import {
@@ -97,6 +98,7 @@ export default function AssetsPage() {
   const [publishAccountId, setPublishAccountId] = useState("");
   const [perfTarget, setPerfTarget] = useState<Schedule | null>(null);
   const [perfForm, setPerfForm] = useState({ views: "", likes: "", comments: "", shares: "", favorites: "", orderCount: "", gmv: "", commission: "", completionRate: "", threeSecRate: "", avgWatchSec: "" });
+  const [importOpen, setImportOpen] = useState(false);
 
   const load = useCallback(async () => {
     setErr("");
@@ -304,7 +306,12 @@ export default function AssetsPage() {
       <PageHeader
         title="素材与排期"
         description="上传、关联商品/脚本，再安排发布时间"
-        actions={<Button onClick={() => setUploadOpen(true)}>上传素材</Button>}
+        actions={
+          <div className="flex gap-2">
+            <Button variant="secondary" onClick={() => setImportOpen(true)}>导入数据</Button>
+            <Button onClick={() => setUploadOpen(true)}>上传素材</Button>
+          </div>
+        }
       />
 
       {err && <ErrorBanner message={err} onRetry={load} />}
@@ -705,6 +712,8 @@ export default function AssetsPage() {
           );
         })()}
       </Modal>
+
+      <PerformanceImport open={importOpen} onClose={() => setImportOpen(false)} onImported={load} />
 
       <ConfirmDialog
         open={!!del}
